@@ -1,0 +1,39 @@
+name: Update DE Kino-Charts (Box Office)
+
+on:
+  schedule:
+    # Montagabend, Dienstagmorgen/-abend & Mittwochmorgen (UTC), sobald neue DE-Wochenendzahlen online sind
+    - cron: '0 20 * * 1'
+    - cron: '0 7,18 * * 2'
+    - cron: '0 7 * * 3'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-charts:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v4
+
+      - name: Python einrichten
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: DE Wochenend-Einspielergebnisse abrufen
+        run: python fetch_de_charts.py
+
+      - name: Aktualisierte de_charts.json speichern
+        run: |
+          git config user.name "CineSonar Bot"
+          git config user.email "actions@users.noreply.github.com"
+          if [ -n "$(git status --porcelain de_charts.json)" ]; then
+            git add de_charts.json
+            git commit -m "Update DE Kino-Charts ($(date -u +'%Y-%m-%d'))"
+            git push
+          else
+            echo "Keine Aenderungen in de_charts.json."
+          fi
